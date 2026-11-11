@@ -12,42 +12,23 @@ const ordenarEstrategico = (a, b) => {
   const tituloA = a.data.title.toLowerCase();
   const tituloB = b.data.title.toLowerCase();
 
-  // 1. Lista de familias AMPLIADA (Menor número = aparece primero)
-  const familias = [
-    'amoladora', 
-    'taladro', 
-    'atornillador', 
-    'rotomartillo', 
-    'llave', 
-    'sierra', 
-    'lijadora', 
-    'bateria', 
-    'cargador'
-  ];
+  const familias = ['amoladora', 'taladro', 'atornillador', 'rotomartillo', 'llave', 'sierra', 'lijadora', 'bateria', 'cargador'];
   
   const getFamiliaPeso = (titulo) => {
-    // Buscamos si el título incluye alguna de las palabras
     const index = familias.findIndex(f => titulo.includes(f));
-    return index === -1 ? 99 : index; // 99 para las que no coinciden
+    return index === -1 ? 99 : index; 
   };
 
   const familiaA = getFamiliaPeso(tituloA);
   const familiaB = getFamiliaPeso(tituloB);
 
-  // Si son de distinta familia, se ordenan por la familia
-  if (familiaA !== familiaB) {
-    return familiaA - familiaB;
-  }
+  if (familiaA !== familiaB) return familiaA - familiaB;
 
-  // 2. Si son de la misma familia, priorizamos las que TIENEN batería (1) sobre las que NO (0)
   const bateriaA = a.data.incluye_bateria ? 1 : 0;
   const bateriaB = b.data.incluye_bateria ? 1 : 0;
 
-  if (bateriaA !== bateriaB) {
-    return bateriaB - bateriaA; // El 1 va antes que el 0
-  }
+  if (bateriaA !== bateriaB) return bateriaB - bateriaA; 
 
-  // 3. Si empatan en todo, ordenamos por precio (opcional)
   return b.data.price - a.data.price;
 };
 ---
@@ -60,11 +41,13 @@ const ordenarEstrategico = (a, b) => {
 <title>Ferreser Herramientas</title>
 
 <style>
+  /* --- ESTILOS BASE (ESCRITORIO) --- */
   body {
     font-family: Arial, sans-serif;
     background: #f5f5f5;
     margin: 0;
     padding: 20px;
+    padding-bottom: 80px;
   }
 
   .header {
@@ -72,22 +55,67 @@ const ordenarEstrategico = (a, b) => {
     color: white;
     padding: 25px;
     border-radius: 12px;
-    margin-bottom: 30px;
+    margin-bottom: 20px;
   }
 
-  .header h1 {
-    margin: 0 0 10px 0;
+  .header h1 { margin: 0 0 10px 0; }
+  .header a { color: #25D366; font-weight: bold; text-decoration: none; }
+
+  /* --- BARRA STICKY DE FILTROS Y BUSCADOR --- */
+  .filtros-sticky {
+    position: sticky;
+    top: 0;
+    background: rgba(245, 245, 245, 0.95);
+    backdrop-filter: blur(5px);
+    z-index: 50;
+    padding: 10px 0;
+    margin-bottom: 15px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
   }
 
-  .header a {
-    color: #25D366;
-    font-weight: bold;
-    text-decoration: none;
+  .buscador {
+    flex-grow: 1;
+    padding: 10px 15px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    outline: none;
+  }
+  
+  .buscador:focus { border-color: #25D366; }
+
+  .botones-filtro {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 5px;
+    scrollbar-width: none;
+  }
+  .botones-filtro::-webkit-scrollbar { display: none; }
+
+  .btn-filtro {
+    background: white;
+    border: 1px solid #ccc;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+
+  .btn-filtro.activo {
+    background: #25D366;
+    color: white;
+    border-color: #25D366;
   }
 
   .grupo-titulo {
-    margin-top: 40px;
-    margin-bottom: 20px;
+    margin-top: 30px;
+    margin-bottom: 15px;
     color: #222;
     border-left: 6px solid #25D366;
     padding-left: 12px;
@@ -95,7 +123,7 @@ const ordenarEstrategico = (a, b) => {
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill,minmax(320px,1fr));
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 20px;
   }
 
@@ -107,6 +135,12 @@ const ordenarEstrategico = (a, b) => {
     position: relative;
     display: flex;
     flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 15px rgba(0,0,0,.12);
   }
 
   .destacado {
@@ -119,6 +153,7 @@ const ordenarEstrategico = (a, b) => {
     border-radius: 6px;
     font-size: 12px;
     font-weight: bold;
+    z-index: 2;
   }
 
   .image-container {
@@ -135,21 +170,9 @@ const ordenarEstrategico = (a, b) => {
     object-fit: contain;
   }
 
-  .card h2 {
-    min-height: 70px;
-    margin-bottom: 10px;
-  }
-
-  .card .descripcion {
-    min-height: 80px;
-  }
-
-  .precio {
-    color: green;
-    font-weight: bold;
-    font-size: 28px;
-    margin: 15px 0;
-  }
+  .card h2 { min-height: 70px; margin-bottom: 10px; font-size: 20px; }
+  .card .descripcion { min-height: 80px; color: #555; line-height: 1.4; }
+  .precio { color: #008000; font-weight: bold; font-size: 28px; margin: 15px 0; }
 
   .btn-wpp {
     display: block;
@@ -161,12 +184,30 @@ const ordenarEstrategico = (a, b) => {
     padding: 12px;
     border-radius: 8px;
     margin-top: auto;
+    transition: background 0.2s ease;
   }
 
-  .btn-wpp:hover {
-    background: #1fa851;
+  .btn-wpp:hover { background: #1fa851; }
+
+  /* Botón Volver Arriba */
+  #btn-top {
+    position: fixed;
+    bottom: 100px;
+    right: 20px;
+    width: 45px;
+    height: 45px;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+    display: none;
+    z-index: 99;
+    box-shadow: 0 2px 10px rgba(0,0,0,.3);
   }
 
+  /* Botón Flotante WhatsApp (Escritorio) */
   .wpp-float {
     position: fixed;
     bottom: 20px;
@@ -182,66 +223,71 @@ const ordenarEstrategico = (a, b) => {
     align-items: center;
     font-size: 32px;
     box-shadow: 0 4px 10px rgba(0,0,0,.3);
+    z-index: 100;
+    transition: transform 0.2s ease;
   }
-  
-  .badge-verde{
-    display:inline-block;
-    background:#d4edda;
-    color:#155724;
-    padding:6px 10px;
-    border-radius:6px;
-    font-size:12px;
-    font-weight:bold;
-    margin-bottom:10px;
+
+  /* Badges */
+  .badge-verde, .badge-naranja, .badge-cable, .badge-manual, .badge-kit {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 10px;
     align-self: flex-start;
   }
 
-  .badge-naranja{
-    display:inline-block;
-    background:#fff3cd;
-    color:#856404;
-    padding:6px 10px;
-    border-radius:6px;
-    font-size:12px;
-    font-weight:bold;
-    margin-bottom:10px;
-    align-self: flex-start;
-  }
-  
-  .badge-cable{
-    display:inline-block;
-    background:#dbeafe;
-    color:#1e40af;
-    padding:6px 10px;
-    border-radius:6px;
-    font-size:12px;
-    font-weight:bold;
-    margin-bottom:10px;
-    align-self: flex-start;
-  }
+  .badge-verde { background: #d4edda; color: #155724; }
+  .badge-naranja { background: #fff3cd; color: #856404; }
+  .badge-cable { background: #dbeafe; color: #1e40af; }
+  .badge-manual { background: #e9ecef; color: #495057; }
+  .badge-kit { background: #dbeafe; color: #1e40af; }
 
-  .badge-manual{
-    display:inline-block;
-    background:#e9ecef;
-    color:#495057;
-    padding:6px 10px;
-    border-radius:6px;
-    font-size:12px;
-    font-weight:bold;
-    margin-bottom:10px;
-    align-self: flex-start;
-  }
-  
-  .badge-kit{
-    display:inline-block;
-    background:#dbeafe;
-    color:#1e40af;
-    padding:6px 10px;
-    border-radius:6px;
-    font-size:12px;
-    font-weight:bold;
-    margin-bottom:10px;
-    align-self: flex-start;
+  .oculto { display: none !important; }
+
+  /* --- MEJORAS PARA CELULARES (MOBILE UX) --- */
+  @media (max-width: 768px) {
+    body { padding: 10px; padding-bottom: 80px; }
+    .header { padding: 15px; text-align: center; margin-bottom: 15px; }
+    .header h1 { font-size: 22px; }
+    
+    .filtros-sticky { flex-direction: column; padding: 10px 0; gap: 8px; }
+    .buscador { width: 100%; box-sizing: border-box; font-size: 14px; }
+    .botones-filtro { width: 100%; }
+
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .card { padding: 10px; }
+    
+    .card:hover { transform: none; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    .card:active { transform: scale(0.97); }
+
+    .image-container { height: 130px; margin-bottom: 8px; }
+    .card h2 { font-size: 14px; min-height: 35px; line-height: 1.2; margin-bottom: 5px; margin-top: 5px; }
+    
+    .card .descripcion {
+      font-size: 12px; min-height: auto; margin-bottom: 8px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .precio { font-size: 20px; margin: 10px 0; }
+    .categoria-texto { display: none; }
+    .btn-wpp { padding: 10px; font-size: 12px; }
+    .btn-wpp:active { background: #1fa851; transform: scale(0.95); }
+
+    .badge-verde, .badge-naranja, .badge-cable, .badge-manual, .badge-kit {
+      padding: 4px 6px; font-size: 10px; margin-bottom: 5px;
+    }
+    .destacado { padding: 4px 8px; font-size: 10px; }
+
+    .wpp-float {
+      width: 100%; height: auto; border-radius: 0; bottom: 0; right: 0;
+      padding: 15px 0; font-size: 18px; justify-content: center;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+    }
+    
+    #btn-top { bottom: 70px; right: 15px; }
+    .texto-movil { display: inline !important; margin-left: 8px; }
   }
 </style>
 </head>
@@ -250,17 +296,19 @@ const ordenarEstrategico = (a, b) => {
 
 <div class="header">
   <h1>🔧 Ferreser Herramientas</h1>
+  <p>📞 WhatsApp: <a href={`https://wa.me/${whatsapp}`} target="_blank">11 5642-3421</a></p>
+  <p>📍 Zona Sur y CABA</p>
+</div>
 
-  <p>
-    📞 WhatsApp:
-    <a href={`https://wa.me/${whatsapp}`} target="_blank">
-      11 5642-3421
-    </a>
-  </p>
-
-  <p>
-    📍 Zona Sur y CABA
-  </p>
+<!-- BARRA STICKY: BUSCADOR Y FILTROS -->
+<div class="filtros-sticky">
+  <input type="text" id="buscador" class="buscador" placeholder="🔍 Buscar herramienta..." />
+  <div class="botones-filtro">
+    <button class="btn-filtro activo" data-filtro="todos">Todos</button>
+    <button class="btn-filtro" data-filtro="bateria">🔋 Con Batería</button>
+    <button class="btn-filtro" data-filtro="sin-bateria">⚡ Sin Batería</button>
+    <button class="btn-filtro" data-filtro="cable">🔌 Eléctricas</button>
+  </div>
 </div>
 
 {
@@ -273,77 +321,64 @@ const ordenarEstrategico = (a, b) => {
         {
           productos
             .filter(p => (p.data.grupo || 'Otros') === grupo)
-            // Aplicamos el orden estratégico solo al grupo Individuales
             .sort((a, b) => grupo === 'Individuales' ? ordenarEstrategico(a, b) : 0)
             .map(producto => {
 
-              // Normalizamos los textos para evitar problemas de mayúsculas/minúsculas
               const alimentacion = (producto.data.alimentacion || '').trim().toLowerCase();
               const grupoLower = (producto.data.grupo || '').trim().toLowerCase();
               const categoryLower = (producto.data.category || '').trim().toLowerCase();
 
-              // Evaluamos si es Kit
               const esKit = grupoLower === 'kits';
-
-              // Evaluamos si es Cable (revisando alimentacion o category)
               const esCable = alimentacion === 'cable' || categoryLower === 'a cable';
-
-              // Evaluamos si es Manual (revisando alimentacion o el nombre del grupo)
               const esManual = alimentacion === 'manual' || grupoLower === 'manuales' || categoryLower === 'manuales';
 
+              let dataFiltro = 'otros';
+              if (producto.data.incluye_bateria) dataFiltro = 'bateria';
+              else if (esCable) dataFiltro = 'cable';
+              else dataFiltro = 'sin-bateria';
+
+              let mensajeWpp = `Hola, consulto por ${producto.data.title}`;
+              if (producto.data.price === 0) mensajeWpp = `Hola, quisiera saber el precio de ${producto.data.title}`;
+              else if (producto.data.incluye_bateria) mensajeWpp = `Hola, me interesa el ${producto.data.title} que incluye batería. ¿Tienen stock?`;
+
               return (
-                <div class="card">
+                <div class="card" data-categoria={dataFiltro} data-titulo={producto.data.title.toLowerCase()}>
 
-                  {
-                    producto.data.destacado && (
-                      <div class="destacado">
-                        🔥 OFERTA
-                      </div>
-                    )
-                  }
+                  {producto.data.destacado && (
+                    <div class="destacado">🔥 OFERTA</div>
+                  )}
 
-                  {/* Lógica de Badges Corregida */}
-                  {
-                    esKit ? (
-                      <div class="badge-kit">🧰 Kit completo</div>
-                    ) : esCable ? (
-                      <div class="badge-cable">🔌 Eléctrica</div>
-                    ) : esManual ? (
-                      <div class="badge-manual">🔧 Manual</div>
-                    ) : producto.data.incluye_bateria ? (
-                      <div class="badge-verde">🔋 Con batería</div>
-                    ) : (
-                      <div class="badge-naranja">⚡ Solo herramienta</div>
-                    )
-                  }
+                  {esKit ? (
+                    <div class="badge-kit">🧰 Kit completo</div>
+                  ) : esCable ? (
+                    <div class="badge-cable">🔌 Eléctrica</div>
+                  ) : esManual ? (
+                    <div class="badge-manual">🔧 Manual</div>
+                  ) : producto.data.incluye_bateria ? (
+                    <div class="badge-verde">🔋 Con batería</div>
+                  ) : (
+                    <div class="badge-naranja">⚡ Solo herramienta</div>
+                  )}
                   
                   <div class="image-container">
-                    <img
-                      src={producto.data.image}
-                      alt={producto.data.title}
-                    />
+                    <img src={producto.data.image} alt={producto.data.title} loading="lazy" />
                   </div>
 
                   <h2>{producto.data.title}</h2>
-
-                  <p class="descripcion">
-                    {producto.data.description}
-                  </p>
-
+                  <p class="descripcion">{producto.data.description}</p>
+                  
                   <p class="precio">
-                    ${producto.data.price}
+                    {producto.data.price > 0 ? `$${producto.data.price}` : 'Consultar precio'}
                   </p>
 
-                  <p>
-                    Categoría: {producto.data.category}
-                  </p>
+                  <p class="categoria-texto">Categoría: {producto.data.category}</p>
 
                   <a
                     class="btn-wpp"
-                    href={`https://wa.me/${whatsapp}?text=Hola, consulto por ${producto.data.title}`}
+                    href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(mensajeWpp)}`}
                     target="_blank"
                   >
-                    Consultar por WhatsApp
+                    {producto.data.price > 0 ? 'Consultar por WhatsApp' : 'Consultar Precio'}
                   </a>
 
                 </div>
@@ -355,13 +390,66 @@ const ordenarEstrategico = (a, b) => {
   ))
 }
 
-<a
-  href={`https://wa.me/${whatsapp}`}
-  class="wpp-float"
-  target="_blank"
->
-💬
+<!-- Botón Volver Arriba -->
+<button id="btn-top" title="Volver arriba">⬆️</button>
+
+<!-- Botón WhatsApp -->
+<a href={`https://wa.me/${whatsapp}`} class="wpp-float" target="_blank">
+  <span class="icono">💬</span>
+  <span class="texto-movil" style="display:none;">Contactar por WhatsApp</span>
 </a>
+
+<!-- SCRIPTS DE INTERACTIVIDAD -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const buscador = document.getElementById('buscador');
+    const botonesFiltro = document.querySelectorAll('.btn-filtro');
+    const tarjetas = document.querySelectorAll('.card');
+
+    const filtrarProductos = () => {
+      const textoBusqueda = buscador.value.toLowerCase().trim();
+      const filtroActivo = document.querySelector('.btn-filtro.activo').getAttribute('data-filtro');
+
+      tarjetas.forEach(tarjeta => {
+        const titulo = tarjeta.getAttribute('data-titulo');
+        const categoria = tarjeta.getAttribute('data-categoria');
+
+        const coincideBusqueda = titulo.includes(textoBusqueda);
+        const coincideFiltro = filtroActivo === 'todos' || categoria === filtroActivo;
+
+        if (coincideBusqueda && coincideFiltro) {
+          tarjeta.classList.remove('oculto');
+        } else {
+          tarjeta.classList.add('oculto');
+        }
+      });
+    };
+
+    buscador.addEventListener('input', filtrarProductos);
+
+    botonesFiltro.forEach(boton => {
+      boton.addEventListener('click', () => {
+        botonesFiltro.forEach(b => b.classList.remove('activo'));
+        boton.classList.add('activo');
+        filtrarProductos();
+      });
+    });
+
+    const btnTop = document.getElementById('btn-top');
+    
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 400) {
+        btnTop.style.display = 'block';
+      } else {
+        btnTop.style.display = 'none';
+      }
+    });
+
+    btnTop.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+</script>
 
 </body>
 </html>

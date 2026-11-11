@@ -7,4 +7,5 @@ category: "Inalambricos"
 grupo: "Kits"
 destacado: true
 disponible: true
+incluye_bateria: true
 ---
